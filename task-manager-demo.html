@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Next.js Task Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --border: #222222;
+    --accent: #00d4ff;
+    --accent2: #7928ca;
+    --text: #f0f0f0;
+    --muted: #666;
+    --done: #00c896;
+    --delete: #ff4060;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    padding: 40px 20px;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+
+  .badge {
+    display: inline-block;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 4px 12px;
+    border-radius: 100px;
+    margin-bottom: 16px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  h1 {
+    font-family: 'Space Mono', monospace;
+    font-size: clamp(28px, 5vw, 48px);
+    font-weight: 700;
+    background: linear-gradient(135deg, #fff 0%, var(--accent) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 8px;
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 14px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .container {
+    max-width: 680px;
+    margin: 0 auto;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+
+  input[type="text"] {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 14px 18px;
+    border-radius: 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input[type="text"]:focus {
+    border-color: var(--accent);
+  }
+
+  input[type="text"]::placeholder { color: var(--muted); }
+
+  button.add-btn {
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    color: #fff;
+    border: none;
+    padding: 14px 24px;
+    border-radius: 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+
+  button.add-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+  button.add-btn:active { transform: translateY(0); }
+
+  .stats {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .stat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 18px;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .stat span {
+    display: block;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 2px;
+  }
+
+  .task-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .task {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    transition: border-color 0.2s, opacity 0.3s, transform 0.3s;
+    animation: slideIn 0.25s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .task:hover { border-color: #333; }
+  .task.done { opacity: 0.5; }
+  .task.done .task-text { text-decoration: line-through; color: var(--muted); }
+
+  .check-btn {
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    background: transparent;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+    font-size: 13px;
+  }
+
+  .check-btn:hover { border-color: var(--done); }
+  .task.done .check-btn { background: var(--done); border-color: var(--done); }
+
+  .task-text {
+    flex: 1;
+    font-size: 15px;
+    line-height: 1.4;
+    transition: color 0.2s;
+  }
+
+  .delete-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: 'Space Mono', monospace;
+    transition: all 0.2s;
+  }
+
+  .delete-btn:hover { color: var(--delete); border-color: var(--delete); background: rgba(255,64,96,0.05); }
+
+  .empty {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    border: 1px dashed var(--border);
+    border-radius: 14px;
+  }
+
+  .empty-icon { font-size: 32px; margin-bottom: 12px; }
+
+  .nextjs-tag {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="badge">Next.js Demo</div>
+    <h1>Task Manager</h1>
+    <p class="subtitle">Built with Next.js · useState · Server Components</p>
+  </div>
+
+  <div class="input-row">
+    <input type="text" id="taskInput" placeholder="Add a new task..." />
+    <button class="add-btn" onclick="addTask()">+ Add Task</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><span id="totalCount">0</span>Total</div>
+    <div class="stat"><span id="doneCount">0</span>Completed</div>
+    <div class="stat"><span id="pendingCount">0</span>Pending</div>
+  </div>
+
+  <div class="task-list" id="taskList"></div>
+</div>
+
+<div class="nextjs-tag">▲ Next.js 14</div>
+
+<script>
+  let tasks = [
+    { id: 1, text: 'Set up Next.js project with create-next-app', done: true },
+    { id: 2, text: 'Build file-based routing using /app directory', done: false },
+    { id: 3, text: 'Implement server-side rendering (SSR)', done: false },
+  ];
+
+  function render() {
+    const list = document.getElementById('taskList');
+    const total = tasks.length;
+    const done = tasks.filter(t => t.done).length;
+    document.getElementById('totalCount').textContent = total;
+    document.getElementById('doneCount').textContent = done;
+    document.getElementById('pendingCount').textContent = total - done;
+
+    if (tasks.length === 0) {
+      list.innerHTML = `<div class="empty"><div class="empty-icon">✓</div>No tasks yet. Add one above!</div>`;
+      return;
+    }
+
+    list.innerHTML = tasks.map(t => `
+      <div class="task ${t.done ? 'done' : ''}" id="task-${t.id}">
+        <button class="check-btn" onclick="toggleTask(${t.id})">${t.done ? '✓' : ''}</button>
+        <span class="task-text">${t.text}</span>
+        <button class="delete-btn" onclick="deleteTask(${t.id})">delete</button>
+      </div>
+    `).join('');
+  }
+
+  function addTask() {
+    const input = document.getElementById('taskInput');
+    const text = input.value.trim();
+    if (!text) return;
+    tasks.unshift({ id: Date.now(), text, done: false });
+    input.value = '';
+    render();
+  }
+
+  function toggleTask(id) {
+    tasks = tasks.map(t => t.id === id ? { ...t, done: !t.done } : t);
+    render();
+  }
+
+  function deleteTask(id) {
+    tasks = tasks.filter(t => t.id !== id);
+    render();
+  }
+
+  document.getElementById('taskInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') addTask();
+  });
+
+  render();
+</script>
+</body>
+</html>
